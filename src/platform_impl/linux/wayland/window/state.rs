@@ -975,7 +975,10 @@ impl WindowState {
                             position,
                         );
                     }
-                })
+                });
+                if self.pointer_warp.is_none() {
+                    return Err(ExternalError::NotSupported(NotSupportedError::new()));
+                }
             },
             CursorGrabMode::Confined => {
                 return Err(ExternalError::Os(os_error!(crate::platform_impl::OsError::Misc(
