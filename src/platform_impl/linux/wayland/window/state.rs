@@ -952,19 +952,29 @@ impl WindowState {
                 data.set_locked_cursor_position(position.x, position.y);
             }),
             CursorGrabMode::None => {
-                let pointer_warp = self
-                    .pointer_warp
-                    .as_ref()
-                    .ok_or_else(|| ExternalError::NotSupported(NotSupportedError::new()))?;
+                if self.pointer_warp.is_none() && self.pointer_constraints.is_none() {
+                    return Err(ExternalError::NotSupported(NotSupportedError::new()));
+                }
                 let surface = self.window.wl_surface();
                 self.apply_on_pointer(|pointer, data| {
-                    pointer_warp.warp_pointer(
-                        surface,
-                        pointer.pointer(),
-                        position.x,
-                        position.y,
-                        data.latest_enter_serial(),
-                    );
+                    if let Some(pointer_warp) = &self.pointer_warp {
+                        pointer_warp.warp_pointer(
+                            surface,
+                            pointer.pointer(),
+                            position.x,
+                            position.y,
+                            data.latest_enter_serial(),
+                        );
+                    }
+                    if let Some(pointer_constraints) = &self.pointer_constraints {
+                        data.hint_free_pointer(
+                            pointer_constraints,
+                            surface,
+                            pointer.pointer(),
+                            &self.queue_handle,
+                            position,
+                        );
+                    }
                 })
             },
             CursorGrabMode::Confined => {

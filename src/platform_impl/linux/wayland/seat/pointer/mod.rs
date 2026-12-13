@@ -311,6 +311,30 @@ impl WinitPointerData {
         self.sctk_data.latest_enter_serial().unwrap_or_default()
     }
 
+    /// Asks the compositor to move a free pointer by releasing a one-shot lock that carries a
+    /// position hint. The surface is never committed here, so this cannot interleave with a
+    /// present on another thread. Compositors that apply the hint without a commit, such as
+    /// Mutter, warp the pointer when the lock is destroyed; others ignore it.
+    pub fn hint_free_pointer(
+        &self,
+        pointer_constraints: &PointerConstraintsState,
+        surface: &WlSurface,
+        pointer: &WlPointer,
+        queue_handle: &QueueHandle<WinitState>,
+        position: LogicalPosition<f64>,
+    ) {
+        let lock = pointer_constraints.lock_pointer(
+            surface,
+            pointer,
+            None,
+            Lifetime::Oneshot,
+            queue_handle,
+            GlobalData,
+        );
+        lock.set_cursor_position_hint(position.x, position.y);
+        lock.destroy();
+    }
+
     pub fn set_locked_cursor_position(&self, surface_x: f64, surface_y: f64) {
         let inner = self.inner.lock().unwrap();
         if let Some(locked_pointer) = inner.locked_pointer.as_ref() {
