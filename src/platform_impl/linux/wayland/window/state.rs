@@ -946,16 +946,29 @@ impl WindowState {
             return Err(ExternalError::NotSupported(NotSupportedError::new()));
         }
 
-        // Position can be set only for locked cursor.
-        if self.cursor_grab_mode.current_grab_mode != CursorGrabMode::Locked {
-            return Err(ExternalError::Os(os_error!(crate::platform_impl::OsError::Misc(
-                "cursor position can be set only for locked cursor."
-            ))));
+        match self.cursor_grab_mode.current_grab_mode {
+            CursorGrabMode::Locked => self.apply_on_pointer(|_, data| {
+                data.set_locked_cursor_position(position.x, position.y);
+            }),
+            CursorGrabMode::None => {
+                let pointer_constraints = self.pointer_constraints.as_ref().unwrap();
+                let surface = self.window.wl_surface();
+                self.apply_on_pointer(|pointer, data| {
+                    data.warp_free_pointer(
+                        pointer_constraints,
+                        surface,
+                        pointer.pointer(),
+                        &self.queue_handle,
+                        position,
+                    );
+                })
+            },
+            CursorGrabMode::Confined => {
+                return Err(ExternalError::Os(os_error!(crate::platform_impl::OsError::Misc(
+                    "cursor position cannot be set for a confined cursor."
+                ))));
+            },
         }
-
-        self.apply_on_pointer(|_, data| {
-            data.set_locked_cursor_position(position.x, position.y);
-        });
 
         Ok(())
     }

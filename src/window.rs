@@ -1451,7 +1451,8 @@ impl Window {
     ///
     /// ## Platform-specific
     ///
-    /// - **Wayland**: Cursor must be in [`CursorGrabMode::Locked`].
+    /// - **Wayland**: Not supported in [`CursorGrabMode::Confined`]. Outside a lock, the compositor
+    ///   decides whether to honor the request; Mutter does.
     /// - **iOS / Android / Web / Orbital:** Always returns an [`ExternalError::NotSupported`].
     #[inline]
     pub fn set_cursor_position<P: Into<Position>>(&self, position: P) -> Result<(), ExternalError> {

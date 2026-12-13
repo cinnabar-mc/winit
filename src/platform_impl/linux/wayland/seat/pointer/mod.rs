@@ -311,6 +311,30 @@ impl WinitPointerData {
         self.sctk_data.latest_enter_serial().unwrap_or_default()
     }
 
+    /// Moves a pointer that no constraint holds. The protocol positions only a locked pointer,
+    /// so this locks it once, sets the position hint and releases the lock; compositors that
+    /// honor the hint on release, such as Mutter, warp the pointer there.
+    pub fn warp_free_pointer(
+        &self,
+        pointer_constraints: &PointerConstraintsState,
+        surface: &WlSurface,
+        pointer: &WlPointer,
+        queue_handle: &QueueHandle<WinitState>,
+        position: LogicalPosition<f64>,
+    ) {
+        let lock = pointer_constraints.lock_pointer(
+            surface,
+            pointer,
+            None,
+            Lifetime::Oneshot,
+            queue_handle,
+            GlobalData,
+        );
+        lock.set_cursor_position_hint(position.x, position.y);
+        surface.commit();
+        lock.destroy();
+    }
+
     pub fn set_locked_cursor_position(&self, surface_x: f64, surface_y: f64) {
         let inner = self.inner.lock().unwrap();
         if let Some(locked_pointer) = inner.locked_pointer.as_ref() {
