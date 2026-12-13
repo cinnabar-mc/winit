@@ -1451,10 +1451,9 @@ impl Window {
     ///
     /// ## Platform-specific
     ///
-    /// - **Wayland**: Not supported in [`CursorGrabMode::Confined`]. Without a grab, it uses the
-    ///   compositor's `wp_pointer_warp_v1` and a released lock's position hint; the compositor
-    ///   decides whether to honor either. Without `wp_pointer_warp_v1`, the hint is still sent
-    ///   but [`ExternalError::NotSupported`] is returned, since nothing guarantees the move.
+    /// - **Wayland**: Not supported in [`CursorGrabMode::Confined`]. Without a grab, returns
+    ///   [`ExternalError::NotSupported`] unless `wp_pointer_warp_v1` warps a pointer over the
+    ///   window.
     /// - **iOS / Android / Web / Orbital:** Always returns an [`ExternalError::NotSupported`].
     #[inline]
     pub fn set_cursor_position<P: Into<Position>>(&self, position: P) -> Result<(), ExternalError> {

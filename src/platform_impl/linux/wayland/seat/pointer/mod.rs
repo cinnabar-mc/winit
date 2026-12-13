@@ -311,11 +311,8 @@ impl WinitPointerData {
         self.sctk_data.latest_enter_serial().unwrap_or_default()
     }
 
-    /// Asks the compositor to move a free pointer by releasing a one-shot lock that carries a
-    /// position hint. The surface is never committed here, so this cannot interleave with a
-    /// present on another thread. Compositors that apply the hint without a commit, such as
-    /// Mutter, warp the pointer when the lock is destroyed; others ignore it. A pointer that
-    /// still holds a constraint is left alone, since a second one is a protocol error.
+    /// Never commits the surface, and skips a pointer that already holds a constraint, since a
+    /// second one is a protocol error.
     pub fn hint_free_pointer(
         &self,
         pointer_constraints: &PointerConstraintsState,
