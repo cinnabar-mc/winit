@@ -1451,8 +1451,8 @@ impl Window {
     ///
     /// ## Platform-specific
     ///
-    /// - **Wayland**: Not supported in [`CursorGrabMode::Confined`]. Outside a lock, the compositor
-    ///   decides whether to honor the request; Mutter does.
+    /// - **Wayland**: Not supported in [`CursorGrabMode::Confined`]. Without a grab, it needs the
+    ///   compositor's `wp_pointer_warp_v1`, and the compositor decides whether to honor it.
     /// - **iOS / Android / Web / Orbital:** Always returns an [`ExternalError::NotSupported`].
     #[inline]
     pub fn set_cursor_position<P: Into<Position>>(&self, position: P) -> Result<(), ExternalError> {
