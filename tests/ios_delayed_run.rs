@@ -76,12 +76,7 @@ mod ios {
         // arguments are the process's own.
         unsafe {
             let _timer = NSTimer::scheduledTimerWithTimeInterval_repeats_block(2.0, false, &run);
-            UIApplicationMain(
-                *_NSGetArgc(),
-                NonNull::new(*_NSGetArgv()).unwrap(),
-                None,
-                None,
-            );
+            UIApplicationMain(*_NSGetArgc(), NonNull::new(*_NSGetArgv()).unwrap(), None, None);
         }
     }
 }
