@@ -18,10 +18,9 @@ use objc2_foundation::{MainThreadMarker, NSNotificationCenter, NSObject};
 use objc2_ui_kit::{
     UIApplication, UIApplicationDidBecomeActiveNotification,
     UIApplicationDidEnterBackgroundNotification, UIApplicationDidFinishLaunchingNotification,
-    UIApplicationDidReceiveMemoryWarningNotification, UIApplicationMain,
-    UIApplicationState, UIApplicationWillEnterForegroundNotification,
-    UIApplicationWillResignActiveNotification, UIApplicationWillTerminateNotification, UIDevice,
-    UIScreen, UIUserInterfaceIdiom,
+    UIApplicationDidReceiveMemoryWarningNotification, UIApplicationMain, UIApplicationState,
+    UIApplicationWillEnterForegroundNotification, UIApplicationWillResignActiveNotification,
+    UIApplicationWillTerminateNotification, UIDevice, UIScreen, UIUserInterfaceIdiom,
 };
 
 use crate::error::EventLoopError;
@@ -294,15 +293,10 @@ impl<T: 'static> EventLoop<T> {
 
         if let Some(application) = application {
             // The host called `UIApplicationMain` itself, for example to show its own screens
-            // first, so the launch notifications are long gone. Replay them, then serve the main
-            // run loop from here, nested in the callback that called us.
-            app_state::did_finish_launching(self.mtm);
-            if unsafe { application.applicationState() } == UIApplicationState::Active {
-                app_state::handle_nonuser_event(
-                    self.mtm,
-                    EventWrapper::StaticEvent(Event::Resumed),
-                );
-            }
+            // first, so the launch notification is gone. Replay it, then serve the main run loop
+            // from here, nested in the callback that called us.
+            let active = unsafe { application.applicationState() } == UIApplicationState::Active;
+            app_state::join(self.mtm, active);
             loop {
                 unsafe { CFRunLoopRun() };
             }

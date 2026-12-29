@@ -9,6 +9,15 @@
 //! UI-related code (see issue [#1705]). It is best to create your windows
 //! inside [`ApplicationHandler::resumed`].
 //!
+//! ## Starting UIKit yourself
+//!
+//! [`EventLoop::run_app`] normally starts the application. If you call `UIApplicationMain` first,
+//! it joins the running application instead, whenever the [`EventLoop`] was created. Call it from
+//! a run-loop callback such as an `NSTimer`, never from a block on the main dispatch queue, which
+//! would keep that queue from running anything else.
+//!
+//! [`EventLoop`]: crate::event_loop::EventLoop
+//! [`EventLoop::run_app`]: crate::event_loop::EventLoop::run_app
 //! [#1705]: https://github.com/rust-windowing/winit/issues/1705
 //! [`ApplicationHandler::resumed`]: crate::application::ApplicationHandler::resumed
 //!

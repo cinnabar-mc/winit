@@ -239,6 +239,12 @@ impl<T> EventLoop<T> {
     ///
     /// - **iOS:** Will never return to the caller and so values not passed to this function will
     ///   *not* be dropped before the process exits.
+    ///
+    ///   Calls `UIApplicationMain`, unless you already started the application yourself, for
+    ///   example to show your own screens first. It then joins that application and serves the
+    ///   main run loop from inside the callback that called it, so call it from a run-loop
+    ///   callback such as an `NSTimer`. Never call it from a block on the main dispatch queue:
+    ///   that queue would run nothing else for as long as the event loop runs.
     /// - **Web:** Will _act_ as if it never returns to the caller by throwing a Javascript
     ///   exception (that Rust doesn't see) that will also mean that the rest of the function is
     ///   never executed and any values not passed to this function will *not* be dropped.

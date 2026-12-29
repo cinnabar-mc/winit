@@ -112,6 +112,9 @@ softbuffer = { version = "0.4.0", default-features = false, features = [
     "wayland-dlopen",
 ] }
 
+[target.'cfg(target_os = "ios")'.dev-dependencies]
+objc2-foundation = { version = "0.2.2", features = ["NSDate", "NSTimer"] }
+
 [target.'cfg(target_os = "android")'.dependencies]
 android-activity = "0.6.0"
 ndk = { version = "0.9.0", default-features = false }
@@ -362,6 +365,10 @@ tracing-web = "0.1"
 [[example]]
 doc-scrape-examples = true
 name = "window"
+
+[[test]]
+harness = false
+name = "ios_delayed_run"
 
 [workspace]
 resolver = "2"

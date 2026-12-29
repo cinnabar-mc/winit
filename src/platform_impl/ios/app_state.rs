@@ -463,7 +463,9 @@ pub fn did_finish_launching(mtm: MainThreadMarker) {
     let mut this = AppState::get_mut(mtm);
     let windows = match this.state_mut() {
         AppStateImpl::Launching { queued_windows, .. } => mem::take(queued_windows),
-        s => bug!("unexpected state {:?}", s),
+        // UIKit launched outside `EventLoop::run`, which either has not been called yet or has
+        // already joined the running application. Both replay the launch through `join`.
+        _ => return,
     };
 
     this.waker.start();
@@ -503,6 +505,21 @@ pub fn did_finish_launching(mtm: MainThreadMarker) {
     // we can just set those windows up normally, as they were created after didFinishLaunching
     for window in windows {
         window.makeKeyAndVisible();
+    }
+}
+
+/// Launches inside an application that the host started, and which is `active` by now or not.
+pub(crate) fn join(mtm: MainThreadMarker, active: bool) {
+    // An event loop created before the application became active has that event queued already.
+    let resumes = match AppState::get_mut(mtm).state_mut() {
+        AppStateImpl::Launching { queued_events, .. } => queued_events
+            .iter()
+            .any(|event| matches!(event, EventWrapper::StaticEvent(Event::Resumed))),
+        s => bug!("unexpected state {:?}", s),
+    };
+    did_finish_launching(mtm);
+    if active && !resumes {
+        handle_nonuser_event(mtm, EventWrapper::StaticEvent(Event::Resumed));
     }
 }
 
@@ -723,6 +740,10 @@ pub fn handle_events_cleared(mtm: MainThreadMarker) {
 
 pub(crate) fn terminated(application: &UIApplication) {
     let mtm = MainThreadMarker::from(application);
+    // No handler to tell when the application ends before `EventLoop::run`.
+    if !AppState::get_mut(mtm).has_launched() {
+        return;
+    }
 
     let mut events = Vec::new();
     #[allow(deprecated)]
